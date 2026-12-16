@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OfferMath: compare job offers by real in-hand salary (India, FY 2026-27)</title>
+<meta name="description" content="Free calculator: turn two CTC offers into monthly in-hand salary under India's new tax regime for FY 2026-27. PF, gratuity, NPS, variable pay, joining bonus. Runs in your browser.">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#e4e2da;--acc:#1f6f5c;--acc2:#b4532a}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:28px;margin:0 0 4px}h1 span{color:var(--acc)}.sub{color:var(--mute);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:720px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+.card h2 input{font:inherit;font-weight:600;border:0;border-bottom:1px dashed var(--line);width:60%;background:none}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;font-size:14px;color:var(--mute)}
+label input,label select{width:46%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;color:var(--ink);background:#fff;text-align:right}
+label select{text-align:left}.res{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.big{font-size:30px;font-weight:700;color:var(--acc)}.row{display:flex;justify-content:space-between;font-size:14px;padding:2px 0}.row b{font-weight:600}
+.verdict{margin:16px 0;padding:14px 16px;border-radius:12px;background:#e8f2ee;border:1px solid #c7e0d6;font-size:16px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}button.ghost{background:#fff;color:var(--acc)}
+.tip{display:flex;gap:16px;align-items:center;margin-top:24px}.tip svg{width:150px;height:150px;flex:none;background:#fff;border-radius:8px}
+.tip a.pay{display:inline-block;margin-top:6px;padding:8px 14px;background:var(--acc2);color:#fff;border-radius:8px;text-decoration:none}
+details{margin-top:16px}summary{cursor:pointer;font-weight:600}small,.note{color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Offer<span>Math</span></h1>
+<p class="sub">Two offers, one honest number: what actually lands in your bank every month. New tax regime, FY 2026-27. Nothing leaves your browser.</p>
+
+<div class="grid" id="offers"></div>
+<div class="verdict" id="verdict"></div>
+<div class="btns"><button id="share">Copy share link</button><button class="ghost" id="reset">Reset</button><span id="msg" class="note"></span></div>
+
+<details><summary>How it's calculated</summary>
+<p class="note">Fixed CTC = CTC minus variable. Basic = your % of fixed CTC. Cash salary = fixed CTC minus employer PF, gratuity (4.81% of basic), employer NPS and other non-cash benefits. Taxable income = cash salary + variable (at the payout % you expect) minus the ₹75,000 standard deduction (employer NPS is added and deducted, so it nets to zero). Tax uses the new-regime slabs (0–4L nil, 5%, 10%, 15%, 20%, 25%, 30% above 24L in ₹4L steps), the rebate that makes income up to ₹12L tax-free with marginal relief above it, surcharge above ₹50L (10%/15%/25%) and 4% cess. Monthly in-hand uses tax on fixed pay only; variable and joining bonus are shown separately after their extra tax. Joining bonus is assumed paid in the same year. This is an estimate, not tax advice: your payslip can differ (state professional tax, PF caps, perquisites, surcharge marginal relief, old regime).</p>
+</details>
+
+<div class="card tip">
+<svg id="qr" viewBox="-2 -2 41 41" shape-rendering="crispEdges"></svg>
+<div><b>Did this help you pick an offer?</b><br>
+OfferMath is free, has no ads and no tracking. If it saved you a bad decision, a small UPI tip keeps it running. ₹49 is plenty.<br>
+<a class="pay" href="upi://pay?pa=melon486@ptyes&cu=INR&tn=Thanks%20from%20OfferMath">Tip via UPI app</a>
+<div class="note">UPI ID: melon486@ptyes · scan the QR on desktop</div></div>
+</div>
+<p class="note" style="margin-top:20px">Made by OfferMath. Estimates only; check your offer letter's breakup with HR.</p>
+</div>
+
+<script>
+const F=[
+ ['name','Name','text'],
+ ['ctc','Total CTC (₹/yr)','num'],
+ ['variable','Variable / bonus in CTC (₹/yr)','num'],
+ ['payout','Expected variable payout (%)','num'],
+ ['joining','Joining bonus, one-time (₹)','num'],
+ ['basic','Basic as % of fixed CTC','num'],
+ ['pf','PF','sel',[['full','12% of basic'],['cap','Capped ₹1,800/mo'],['none','No PF']]],
+ ['epfInCtc','Employer PF inside CTC?','sel',[['1','Yes'],['0','No']]],
+ ['grat','Gratuity inside CTC?','sel',[['1','Yes'],['0','No']]],
+ ['nps','Employer NPS (% of basic)','num'],
+ ['other','Other non-cash in CTC (insurance etc, ₹/yr)','num'],
+ ['pt','Professional tax (₹/yr)','num'],
+];
+const DEF=[
+ {name:'Offer A',ctc:1200000,variable:100000,payout:100,joining:0,basic:40,pf:'full',epfInCtc:'1',grat:'1',nps:0,other:0,pt:2400},
+ {name:'Offer B',ctc:1400000,variable:200000,payout:80,joining:50000,basic:50,pf:'full',epfInCtc:'1',grat:'1',nps:0,other:15000,pt:2400}
+];
+let S=JSON.parse(JSON.stringify(DEF));
+const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+
+function slabTax(t){const b=[[400000,0],[800000,.05],[1200000,.10],[1600000,.15],[2000000,.20],[2400000,.25],[Infinity,.30]];let tax=0,lo=0;for(const[hi,r]of b){if(t>lo)tax+=(Math.min(t,hi)-lo)*r;lo=hi}return tax}
+function incomeTax(t){t=Math.max(0,t);let tax=slabTax(t);if(t<=1200000)tax=0;else tax=Math.min(tax,t-1200000);
+ const sc=t>20000000?.25:t>10000000?.15:t>5000000?.10:0;tax*=1+sc;return tax*1.04}
+
+function calc(o){
+ const ctc=+o.ctc||0,variable=Math.min(+o.variable||0,ctc),fixed=ctc-variable,basic=fixed*(+o.basic||0)/100;
+ const pfAmt=o.pf==='none'?0:o.pf==='cap'?Math.min(basic*.12,21600):basic*.12;
+ const epf=o.epfInCtc==='1'?pfAmt:0,grat=o.grat==='1'?basic*.0481:0,nps=basic*(+o.nps||0)/100,other=+o.other||0;
+ const cash=fixed-epf-grat-nps-other;
+ const varPaid=variable*(+o.payout||0)/100,join=+o.joining||0;
+ const taxFixed=incomeTax(cash-75000),taxAll=incomeTax(cash+varPaid+join-75000);
+ const pt=+o.pt||0;
+ const monthly=(cash-pfAmt-pt-taxFixed)/12;
+ const extraNet=varPaid+join-(taxAll-taxFixed);
+ const yearCash=monthly*12+extraNet;
+ const wealth=yearCash+pfAmt+epf+nps; // cash plus retirement money that is still yours
+ return{monthly,taxAll,yearCash,wealth,pfAmt,epf,grat,nps,varNet:extraNet,eff:taxAll/Math.max(1,ctc)};
+}
+
+function render(){
+ const box=document.getElementById('offers');box.innerHTML='';
+ S.forEach((o,i)=>{const c=document.createElement('div');c.className='card';
+  let h=`<h2><input data-i="${i}" data-k="name" value="${esc(o.name)}"></h2>`;
+  for(const[k,l,t,opts]of F.slice(1)){
+   if(t==='sel')h+=`<label>${l}<select data-i="${i}" data-k="${k}">${opts.map(([v,n])=>`<option value="${v}"${o[k]==v?' selected':''}>${n}</option>`).join('')}</select></label>`;
+   else h+=`<label>${l}<input inputmode="numeric" data-i="${i}" data-k="${k}" value="${esc(o[k])}"></label>`;
+  }
+  h+=`<div class="res" id="r${i}"></div>`;c.innerHTML=h;box.appendChild(c)});
+ box.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',e=>{const t=e.target;S[t.dataset.i][t.dataset.k]=t.dataset.k==='name'||t.tagName==='SELECT'?t.value:t.value.replace(/[^0-9.]/g,'');update()}));
+ update();
+}
+function update(){
+ const R=S.map(calc);
+ R.forEach((r,i)=>{document.getElementById('r'+i).innerHTML=
+  `<div class="note">Monthly in-hand (fixed pay)</div><div class="big">${inr(r.monthly)}</div>
+  <div class="row"><span>Variable + joining after tax</span><b>${inr(r.varNet)}</b></div>
+  <div class="row"><span>Cash in year 1</span><b>${inr(r.yearCash)}</b></div>
+  <div class="row"><span>Income tax for the year</span><b>${inr(r.taxAll)}</b></div>
+  <div class="row"><span>Your PF + employer PF + NPS</span><b>${inr(r.pfAmt+r.epf+r.nps)}</b></div>
+  <div class="row"><span>Gratuity (only after 5 yrs)</span><b>${inr(r.grat)}</b></div>`});
+ const[a,b]=R,na=esc(S[0].name||'A'),nb=esc(S[1].name||'B'),dm=b.monthly-a.monthly,dc=S[1].ctc-S[0].ctc;
+ const hi=dm>=0?nb:na,lo=dm>=0?na:nb;
+ document.getElementById('verdict').innerHTML=Math.abs(dm)<1?`Both offers pay the same each month.`:
+  `<b>${hi}</b> puts <b>${inr(Math.abs(dm))}</b> more in your account every month (${inr(Math.abs(dm)*12)} a year) than ${lo}. `+
+  `On paper the CTC gap is ${inr(Math.abs(dc))}; year-1 cash differs by ${inr(Math.abs(b.yearCash-a.yearCash))}, and total value including PF/NPS by ${inr(Math.abs(b.wealth-a.wealth))}.`;
+ history.replaceState(null,'','#'+btoa(unescape(encodeURIComponent(JSON.stringify(S)))));
+}
+try{if(location.hash.length>1){const p=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(1)))));if(Array.isArray(p)&&p.length===2)S=p.map((o,i)=>Object.assign({},DEF[i],o))}}catch(e){}
+document.getElementById('share').onclick=()=>{navigator.clipboard.writeText(location.href).then(()=>{msg.textContent='Link copied. It contains the numbers above.'})};
+document.getElementById('reset').onclick=()=>{S=JSON.parse(JSON.stringify(DEF));render()};
+render();
+</script>
+<script>(()=>{const R='1fc6555d7f,10487e8741,1759d7d35d,1758ef4e5d,175755215d,1059645b41,1fd555557f,16630300,17c307d67c,7ac708900,67909fe23,1cb314e5f9,1470486e75,1c95d9e9ac,18d83997e1,1c132cd7ca,106db28c55,58fe5d9aa,1dd7f20ebf,30fe7d1bb,f61ea0ad7,6ae5525ae,157765534f,fa5a1170a,11f487dc5c,182bb885aa,11ea49775b,161a94a142,176b4d79fe,135a8514,1fcbe99557,10533de318,1758309ffe,1759add8f2,175872122d,1043a3d271,1fd9736877'.split(','),N=37;let p='';R.forEach((h,y)=>{const b=BigInt('0x'+h).toString(2).padStart(N,'0');for(let x=0;x<N;x++)if(b[x]==='1')p+=`M${x} ${y}h1v1h-1z`});document.getElementById('qr').innerHTML=`<path d="${p}"/>`})()</script>
+</body>
+</html>
